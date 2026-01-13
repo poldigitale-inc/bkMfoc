@@ -1,0 +1,28 @@
+// stats.service.ts
+@Injectable()
+export class StatsService {
+  async generateDailyReport(userId: number) {
+    // 1. Calcul du temps Pomodoro (Temps total de flux)
+    const sessions = await this.focusRepo.find({ where: { userId, date: Today } });
+    const pomodoroCount = sessions.length;
+    const totalFlowTime = pomodoroCount * 25; // minutes
+
+    // 2. Calcul du pourcentage de complétion des tâches
+    const [tasks, completedTasks] = await Promise.all([
+      this.taskRepo.count({ where: { userId, date: Today } }),
+      this.taskRepo.count({ where: { userId, date: Today, isCompleted: true } })
+    ]);
+
+    const completionRate = tasks > 0 ? (completedTasks / tasks) * 100 : 0;
+
+    // 3. Retourner l'objet pour l'impression
+    return {
+      userName: "Jean Dupont",
+      date: new Date().toLocaleDateString(),
+      flowTime: `${Math.floor(totalFlowTime / 60)}h ${totalFlowTime % 60}m`,
+      pomodoroSessions: pomodoroCount,
+      completionPercentage: `${completionRate.toFixed(1)}%`,
+      status: completionRate > 80 ? "Ultra Productif" : "À améliorer"
+    };
+  }
+}
